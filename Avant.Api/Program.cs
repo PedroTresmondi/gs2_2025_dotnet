@@ -10,6 +10,25 @@ using Avant.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// -----------------------------------------------------------------------------
+// 1. CORREÇÃO DE CORS: Adicionando o serviço (Policy)
+// -----------------------------------------------------------------------------
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(
+        "LiberarGeral",
+        policy =>
+        {
+            policy
+                .AllowAnyOrigin() // Permite localhost:8081, celular, web, etc.
+                .AllowAnyHeader() // Permite Authorization, Content-Type, etc.
+                .AllowAnyMethod(); // Permite GET, POST, PUT, DELETE, OPTIONS
+        }
+    );
+});
+
+// -----------------------------------------------------------------------------
+
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -144,6 +163,13 @@ app.Use(async (context, next) =>
 
     await next();
 });
+
+// -----------------------------------------------------------------------------
+// 2. CORREÇÃO DE CORS: Ativando o Middleware (ANTES da Autenticação)
+// -----------------------------------------------------------------------------
+app.UseCors("LiberarGeral");
+
+// -----------------------------------------------------------------------------
 
 app.UseAuthentication();
 app.UseAuthorization();

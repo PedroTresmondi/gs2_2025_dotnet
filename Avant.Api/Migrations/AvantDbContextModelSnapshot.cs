@@ -69,6 +69,9 @@ namespace Avant.Api.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("NVARCHAR2(200)");
 
+                    b.Property<int>("Progresso")
+                        .HasColumnType("NUMBER(10)");
+
                     b.Property<string>("SenhaHash")
                         .IsRequired()
                         .HasMaxLength(300)

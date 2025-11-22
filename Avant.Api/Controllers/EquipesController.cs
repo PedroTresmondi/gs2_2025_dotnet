@@ -22,23 +22,43 @@ namespace Avant.Api.Controllers
             _contexto = contexto;
         }
 
+        //Codigo novo para listagem de equipes uiui
+
+        [HttpGet]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public async Task<ActionResult<IEnumerable<EquipeRespostaDto>>> ListarTodas()
+        {
+            // Busca todas as equipes no banco
+            var equipes = await _contexto.Equipes.AsNoTracking().ToListAsync();
+
+            // Converte Equipe para EquipeRespostaDto
+            var resposta = equipes.Select(e => new EquipeRespostaDto
+            {
+                Id = e.Id,
+                Nome = e.Nome,
+                GerenteId = e.GerenteId,
+            });
+
+            return Ok(resposta);
+        }
+
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
-        public async Task<ActionResult<EquipeRespostaDto>> CriarEquipe([FromBody] CriarEquipeDto dto, ApiVersion? version = null)
+        public async Task<ActionResult<EquipeRespostaDto>> CriarEquipe(
+            [FromBody] CriarEquipeDto dto,
+            ApiVersion? version = null
+        )
         {
             var idUsuario = Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-            var gerente = await _contexto.Usuarios
-                .FirstOrDefaultAsync(u => u.Id == idUsuario && u.Perfil == PerfilUsuario.Gerente);
+            var gerente = await _contexto.Usuarios.FirstOrDefaultAsync(u =>
+                u.Id == idUsuario && u.Perfil == PerfilUsuario.Gerente
+            );
 
             if (gerente is null)
                 return Forbid();
 
-            var equipe = new Equipe
-            {
-                Nome = dto.Nome,
-                GerenteId = gerente.Id
-            };
+            var equipe = new Equipe { Nome = dto.Nome, GerenteId = gerente.Id };
 
             await _contexto.Equipes.AddAsync(equipe);
             await _contexto.SaveChangesAsync();
@@ -47,10 +67,14 @@ namespace Avant.Api.Controllers
             {
                 Id = equipe.Id,
                 Nome = equipe.Nome,
-                GerenteId = equipe.GerenteId
+                GerenteId = equipe.GerenteId,
             };
 
-            return CreatedAtAction(nameof(ObterPorId), new { id = equipe.Id, version = version?.ToString() ?? "1.0" }, resposta);
+            return CreatedAtAction(
+                nameof(ObterPorId),
+                new { id = equipe.Id, version = version?.ToString() ?? "1.0" },
+                resposta
+            );
         }
 
         [HttpGet("{id:guid}")]
@@ -58,17 +82,21 @@ namespace Avant.Api.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<EquipeRespostaDto>> ObterPorId(Guid id)
         {
-            var equipe = await _contexto.Equipes.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+            var equipe = await _contexto
+                .Equipes.AsNoTracking()
+                .FirstOrDefaultAsync(e => e.Id == id);
 
             if (equipe is null)
                 return NotFound();
 
-            return Ok(new EquipeRespostaDto
-            {
-                Id = equipe.Id,
-                Nome = equipe.Nome,
-                GerenteId = equipe.GerenteId
-            });
+            return Ok(
+                new EquipeRespostaDto
+                {
+                    Id = equipe.Id,
+                    Nome = equipe.Nome,
+                    GerenteId = equipe.GerenteId,
+                }
+            );
         }
     }
 }

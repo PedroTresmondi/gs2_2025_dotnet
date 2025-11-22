@@ -28,6 +28,8 @@ namespace Avant.Api.Models
         [StringLength(200)]
         public string? PlanoCarreira { get; set; }
 
+        public int Progresso { get; set; } = 0;
+
         // Funcionário pertence a uma equipe (opcional até ser vinculado)
         public Guid? EquipeId { get; set; }
         public Equipe? Equipe { get; set; }

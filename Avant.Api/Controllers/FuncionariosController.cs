@@ -53,7 +53,8 @@ namespace Avant.Api.Controllers
                 SenhaHash = HashSenha.GerarHash(dto.Senha),
                 Perfil = PerfilUsuario.Funcionario,
                 PlanoCarreira = dto.PlanoCarreira,
-                EquipeId = dto.EquipeId
+                EquipeId = dto.EquipeId,
+                Progresso = 0, // Inicia com 0%
             };
 
             await _contexto.Usuarios.AddAsync(funcionario);
@@ -91,6 +92,41 @@ namespace Avant.Api.Controllers
         }
 
         /// <summary>
+        /// Atualiza o progresso da trilha (Chamado pelo App do Aluno).
+        /// </summary>
+        [HttpPatch("{id:guid}/progresso")]
+        [Authorize]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        // CORREÇÃO: Agora recebe o DTO para garantir a leitura correta do JSON
+        public async Task<IActionResult> AtualizarProgresso(
+            Guid id,
+            [FromBody] AtualizarProgressoDto dto
+        )
+        {
+            var funcionario = await _contexto.Usuarios.FirstOrDefaultAsync(u =>
+                u.Id == id && u.Perfil == PerfilUsuario.Funcionario
+            );
+
+            if (funcionario is null)
+                return NotFound("Funcionário não encontrado.");
+
+            int novoProgresso = dto.Progresso;
+
+            // Trava o valor entre 0 e 100
+            if (novoProgresso < 0)
+                novoProgresso = 0;
+            if (novoProgresso > 100)
+                novoProgresso = 100;
+
+            funcionario.Progresso = novoProgresso;
+
+            await _contexto.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        /// <summary>
         /// Listagem de funcionários com paginação + HATEOAS (apenas gerente).
         /// </summary>
         [HttpGet]
@@ -111,7 +147,6 @@ namespace Avant.Api.Controllers
 
             var total = await query.CountAsync();
 
-            // 🔥 Oracle-friendly: OrderBy + materializa antes de projetar
             var funcionariosRaw = await query
                 .OrderBy(u => u.Nome)
                 .Skip((pagina - 1) * tamanhoPagina)
@@ -125,6 +160,7 @@ namespace Avant.Api.Controllers
                     u.Nome,
                     u.Email,
                     u.PlanoCarreira,
+                    u.Progresso, // <--- CORREÇÃO: Campo adicionado para o Dashboard
                     Equipe = u.Equipe == null ? null : new
                     {
                         u.Equipe.Id,
@@ -198,6 +234,7 @@ namespace Avant.Api.Controllers
                 usuario.Nome,
                 usuario.Email,
                 usuario.PlanoCarreira,
+                    usuario.Progresso, // <--- CORREÇÃO: Campo adicionado
                 Equipe = usuario.Equipe == null ? null : new
                 {
                     usuario.Equipe.Id,
@@ -226,6 +263,5 @@ namespace Avant.Api.Controllers
 
             return NoContent();
         }
-
     }
 }
